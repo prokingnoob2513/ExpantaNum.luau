@@ -1,67 +1,69 @@
 --!optimize 2
 --!native
 --[[
-	Original OmegaNum script: @FoundForces
 	Limit: 10{{1}}1.79e308
 	
-	Authors:
-	@prokingnoob2513 (roblox) / @proking_noob2513 (discord)
-	@TheHamstersGod (roblox) / @the_hamster_god (discord)
+	Credits:
+	@prokingnoob2513 (roblox) / @prokingnoob2513. (discord)		// Number library creator
+	@TheHamstersGod (roblox) / @the_hamster_god (discord)		// Some assistance + optimizations
+	@79Protons (roblox) / @79_protons (discord)					// .accurate_tetr and .accurate_pent calculation (https://www.desmos.com/calculator/ybqehrhvqj)
+	@FoundForces / ??? (discord)								// Original OmegaNum script + some code inspired by EternityNum
 	
-	Some code inspired by EternityNum
+	You can use chaining functions and metamethods
 	
 	https://github.com/prokingnoob2513/ExpantaNum.luau/tree/main
 ]]
 
 --[[
-Functions,
+Functions (REVAMP WIP!!!!)
 
-correct
-fromNumber -- number -> expantanum
-toNumber -- expantanum -> number ONLY WORKS if <1.79e308
-toDisplay -- used for displaying numbers
-toString -- expantanum -> string
-fromString -- string -> expantanum
-toExpanta -- fromNumber and fromString combined
-clone -- clones an ExpantaNum table into a copied table
+.correct(a)						// fixes an ExNum value
+.fromNumber(a) 					// number -> expantanum
+.fromString(a) 					// string -> expantanum
+.toNumber(a) 					// expantanum -> number ONLY WORKS if <1.79e308
+.toString(a) 					// expantanum -> string in format: [array];hyperoperators;layer
+.toExpanta(a)					// fromNumber and fromString combined
+.toDisplay(n, short)			// used for displaying numbers, 2nd argument toggles standard notation
+.clone(a)						// clones an ExpantaNum table into a copied table
 
-eq 
-le 
-me 
-meeq 
-leeq
-cmp 
+.eq(a, b)   					// a == b
+.le(a, b)						// a < b
+.leeq(a, b)						// a <= b
+.me(a, b)						// a > b
+.meeq(a, b)						// a >= b
+.cmp(a, b) 						// 0 = eq, -1 = le, 1 = me
 
-abs 
-neg 
-max 
-min
-minmax / bound (same function)
+.abs(a)							// |a|
+.neg(a)							// -a
+.floor(a)						// ⌊a⌋
+.ceil(a) 						// ⌈a⌉
+.min(a, b)						// lowest number of 2 arguments
+.max(a, b)						// highest number of 2 arguments
+.minmax(n, mn, mx) / .bound		// same function, limits n between mn and mx (if n < mn, set n to mn; if n > mx, set n to mx)
+.isint(a)						// is a an integer?
+.recip(a)						// 1/a 
 
-isint
-recip 
-pow 
-mod 
-root 
-mul 
-floor 
-ceil 
-div 
-add 
-sub 
-sqrt 
+.add(a, b)						// a + b 
+.sub(a, b)						// a - b
+.mul(a, b)						// a * b
+.div(a, b)						// a / b
+.pow(a, b)						// a ^ b
+.mod(a, b)						// a % b
+.sqrt(n, b)						// square root of n
+.root(n, b)						// b-th root of n
 
-log10 
-log
-ln
+.ln(a)							// natural log of a
+.log10(a)						// log10 of a 
+.log(n, b)						// log_b of n
 
-exp 
+exp
 maxabs 
 pow10 
 gamma 
 fact 
 rand 
 exporand 
+lambertw 
 toBigNum -- expantanum -> bignum [m,e] ONLY WORKS if <10^1.79e308
 toScientific 
 toShortScientific -- WILL BE DEPRICATED
@@ -72,12 +74,14 @@ toEs
 toShortEs -- WILL BE DEPRICATED
 toHyperE (only works IF num < 10{9007199254740992}10)
 
-lambertw 
-slog
-pentlog
-tetrate 
-pentate 
-arrow (soon)
+.slog
+.pentlog
+.tetrate(a, b)					// a^^b
+.pentate(a, b)					// a^^^b
+.arrow(a, b, c)					// (SOON) a{b}c
+.accurate_tetr(a, b)			// (SOON) a^^b using degree 3 approximation
+.accurate_pent(a, b)			// (SOON) a^^^b using degree 3 approximation
+
 lbencode
 lbdecode -- UNFINISHED
 
@@ -85,7 +89,7 @@ lbdecode -- UNFINISHED
 
 local amoes = 5
 local PrecisionDisplay = 2
-local toScientific = 1e306
+local sciThreshold = 1e6
 local maxCommas = 6 -- Max available: 22 numbers with commas. Optimal: 3,6,9,12 number
 local maxArrows = 5 -- for toDisplay
 local maxEs = 10
@@ -307,7 +311,7 @@ function Number:toDisplay(toshort: boolean)
 	return ExpantaNum.toDisplay(num,toshort)
 end
 
-function Number:ScientificNotation(toshort: boolean)
+function Number:toScientific(toshort: boolean)
 	local num = self
 
 	if toshort then
@@ -461,6 +465,14 @@ function Hlambertw(n)
 	return approx
 end
 
+local function Decimal(val)
+	local a = math.floor(val*10^PrecisionDisplay)
+	a = a/10^PrecisionDisplay
+	if (a*10) % 1 > .99 then a = math.ceil(a*10)/10 end
+	if a % 1 > .99 then a = math.ceil(a) end
+	return a
+end
+
 function ExpantaNum.correct(val: ExpantaNum): ExpantaNum
 	if type(val) ~= 'table' then
 		return ExpantaNum.toExpanta(val)
@@ -612,14 +624,6 @@ local function formatarrow(val, arrow)
 		if arrow then return "("..t..")^" end
 		return t
 	end
-end
-
-local function Decimal(val)
-	local a = math.floor(val*10^PrecisionDisplay)
-	a = a/10^PrecisionDisplay
-	if (a*10) % 1 > .99 then a = math.ceil(a*10)/10 end
-	if a % 1 > .99 then a = math.ceil(a) end
-	return a
 end
 
 function ExpantaNum.toDisplay(val: ExpantaNum, shorts: boolean): string
@@ -818,7 +822,7 @@ function ExpantaNum.neg(val)
 	return val
 end
 
-function ExpantaNum.cmp(val: ExpantaNum, val2: ExpantaNum): boolean -- 0 = eq, -1 = le, 1 = me
+function ExpantaNum.cmp(val: ExpantaNum, val2: ExpantaNum): boolean
 	val = ExpantaNum.correct(val)
 	val2 = ExpantaNum.correct(val2)
 
@@ -1055,6 +1059,10 @@ function ExpantaNum.div(x,y)
 	return qq
 end
 
+function ExpantaNum.idiv(x,y)
+	return ExpantaNum.floor(ExpantaNum.div(x,y))
+end
+
 function ExpantaNum.add(x: ExpantaNum, y: ExpantaNum)
 	x = ExpantaNum.correct(x)
 	y = ExpantaNum.correct(y)
@@ -1137,6 +1145,7 @@ function ExpantaNum.maxabs(x,y)
 end
 
 function ExpantaNum.pow10(x)
+	x = ExpantaNum.correct(x)
 	local x_num = ExpantaNum.toNumber(x)
 
 	if x_num == 0 then return ONE end
@@ -1250,10 +1259,10 @@ function ExpantaNum.toBigNum(val)
 	return {val.sign, INF}
 end
 
-function ExpantaNum.toScientific(x): string
+function ExpantaNum.toScientific(x, thres): string
 	x = ExpantaNum.correct(x)
-	if ExpantaNum.le(x, 1000) then
-		return ExpantaNum.toNumber(x)
+	if ExpantaNum.le(x, thres or sciThreshold) then
+		return commas(ExpantaNum.toNumber(x))
 	end
 	if ExpantaNum.me(x,maxScientific) then
 		return ExpantaNum.toEs(x)
@@ -1516,7 +1525,7 @@ end
 function ExpantaNum.tetrate(x: ExpantaNum, y: ExpantaNum): ExpantaNum
 	x = ExpantaNum.correct(x)
 	y = ExpantaNum.correct(y)
-
+-- i cant read ts therefore i cant make it more accruate
 	local x_num = ExpantaNum.toNumber(x)
 	local y_num = ExpantaNum.toNumber(y)
 
@@ -1925,10 +1934,10 @@ local function polarize(val, smallTop)
 	end
 	return {bottom, top, height+1}
 end
-local function comma_format(n)
+--[[local function comma_format(n)
 	local a,b = tostring(n):match("^(%-?%d+)(.*)$")
 	return a:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "") .. b
-end
+end]]
 function regular_format(value, precision)
 	precision = precision or 0
 	return string.format("%." .. precision .. "f", value)
@@ -1938,8 +1947,17 @@ local function array_search(arr, y)
 	return arr[y]
 end
 local function set_to_zero(arr, y)
-	arr[y] = 0
-	return arr
+	local new_arr = table.clone(arr)
+	local len = #arr
+
+	if y == len then
+		table.remove(new_arr, len)
+		len -= 1
+	else 
+		new_arr[y] = 0
+	end
+
+	return {1, new_arr, len, 0}
 end
 local function tableToString(t)
 	local result = "["
@@ -1969,7 +1987,7 @@ function format(num, decimals, small)
 	elseif ExpantaNum.le(num, "[1000];0;0") then
 		return ExpantaNum.toNumber(num)
 	elseif ExpantaNum.le(num, "[9007199254740991];0;0") then
-		return comma_format(ExpantaNum.toNumber(num))
+		return commas(ExpantaNum.toNumber(num))
 	elseif ExpantaNum.le(num, "[10000000000, 3];1;0") then
 		local bottom = array_search(arr, 1)
 		local rep = array_search(arr, 2) - 1
@@ -1983,10 +2001,10 @@ function format(num, decimals, small)
 		if bottom < 1000000 then p = precision2
 		else p = 2
 		end
-		return string.rep("e", math.floor(rep)) .. regular_format(m, p) .. "e" .. comma_format(e)
+		return string.rep("e", math.floor(rep)) .. regular_format(m, p) .. "e" .. commas(e)
 	end
 	local pol = polarize(tableToString(arr))
-	if ExpantaNum.le(num, "[10000000000, 999998];1;0") then return regular_format(pol[1], precision3) .. "F" .. comma_format(pol[2])
+	if ExpantaNum.le(num, "[10000000000, 999998];1;0") then return regular_format(pol[1], precision3) .. "F" .. commas(pol[2])
 	elseif ExpantaNum.le(num, "[10000000000, 8, 3];2;0") then
 		local rep = array_search(arr, 3)
 		if rep >= 1 then
@@ -1998,7 +2016,7 @@ function format(num, decimals, small)
 			n_val = n_val + 1
 		end
 		return "F" .. format(n_val, decimals)
-	elseif ExpantaNum.le(num, "[10000000000, 8, 999998];2;0") then return regular_format(pol[1], precision3) .. "G" .. comma_format(pol[2])
+	elseif ExpantaNum.le(num, "[10000000000, 8, 999998];2;0") then return regular_format(pol[1], precision3) .. "G" .. commas(pol[2])
 	elseif ExpantaNum.le(num, "[10000000000, 8, 8, 3];3;0") then
 		local rep = array_search(arr, 4)
 		if rep >= 1 then
@@ -2010,7 +2028,7 @@ function format(num, decimals, small)
 			n_val = n_val + 1
 		end
 		return "G" .. format(n_val, decimals)
-	elseif ExpantaNum.le(num, "[10000000000, 8, 8, 999998];3;0") then return regular_format(pol[1], precision3) .. "H" .. comma_format(pol[2])
+	elseif ExpantaNum.le(num, "[10000000000, 8, 8, 999998];3;0") then return regular_format(pol[1], precision3) .. "H" .. commas(pol[2])
 	elseif ExpantaNum.le(num, "[10000000000, 8, 8, 8, 3];3;0") then
 		local rep = array_search(arr, 5)
 		if rep >= 1 then
@@ -2025,7 +2043,7 @@ function format(num, decimals, small)
 	else
 		local pol = polarize(tableToString(arr), true)
 		local val = math.log10(pol[1]) + pol[2]
-		return regular_format(val, precision4) .. "J" .. comma_format(pol[3]-1)
+		return regular_format(val, precision4) .. "J" .. commas(pol[3]-1)
 	end
 end
 local function slice(tbl, startIndex, endIndex)
@@ -2432,8 +2450,5 @@ function ExpantaNum.abbreviate(onum): string
 end
 
 -- Add custom functions if you want
-function ExpantaNum.triangular(x)
-	return ExpantaNum.div(ExpantaNum.mul(x,ExpantaNum.add(x,1)),2)
-end
 
 return ExpantaNum
